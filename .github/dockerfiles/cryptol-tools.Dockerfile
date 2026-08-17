@@ -23,22 +23,22 @@ RUN apt-get update \
 # Install SAW and saw-remote-api
 COPY --from=ghcr.io/galoisinc/saw:latest /usr/local/bin /usr/local/bin
 COPY --from=ghcr.io/galoisinc/saw-remote-api:latest /usr/local/bin/saw-remote-api /usr/local/bin/saw-remote-api
-ENV SAW_SERVER_URL=http://0.0.0.0:36691
-RUN echo 'saw-remote-api --read-only http --host 0.0.0.0 --port 36691 / &' >> /usr/local/bin/start-saw-remote-api-read-only \
- && echo 'saw-remote-api http --host 0.0.0.0 --port 36691 / &' >> /usr/local/bin/start-saw-remote-api \
+ENV SAW_SERVER_URL=http://127.0.0.1:36691
+RUN echo 'saw-remote-api --read-only http --host 127.0.0.1 --port 36691 / &' >> /usr/local/bin/start-saw-remote-api-read-only \
+ && echo 'saw-remote-api http --host 127.0.0.1 --port 36691 / &' >> /usr/local/bin/start-saw-remote-api \
  && chmod a+x /usr/local/bin/start-saw-remote-api /usr/local/bin/start-saw-remote-api-read-only
 
 # Install Cryptol and cryptol-remote-api
 COPY --from=ghcr.io/galoisinc/cryptol:latest /usr/local/bin /usr/local/bin
 COPY --from=ghcr.io/galoisinc/cryptol-remote-api:latest /usr/local/bin/cryptol-remote-api /usr/local/bin/cryptol-remote-api
-ENV CRYPTOL_SERVER_URL=http://0.0.0.0:36681
-RUN echo 'cryptol-remote-api --read-only --max-occupancy 10 http --host 0.0.0.0 --port 36681 / &' >> /usr/local/bin/start-cryptol-remote-api-read-only \
- && echo 'cryptol-remote-api --max-occupancy 10 http --host 0.0.0.0 --port 36681 / &' >> /usr/local/bin/start-cryptol-remote-api \
+ENV CRYPTOL_SERVER_URL=http://127.0.0.1:36681
+RUN echo 'cryptol-remote-api --read-only --max-occupancy 10 http --host 127.0.0.1 --port 36681 / &' >> /usr/local/bin/start-cryptol-remote-api-read-only \
+ && echo 'cryptol-remote-api --max-occupancy 10 http --host 127.0.0.1 --port 36681 / &' >> /usr/local/bin/start-cryptol-remote-api \
  && chmod a+x /usr/local/bin/start-cryptol-remote-api /usr/local/bin/start-cryptol-remote-api-read-only
 
 # Add --no-call-stacks option to cryptol interpreter
 RUN mv /usr/local/bin/cryptol /usr/local/bin/_cryptol \
- && echo '/usr/local/bin/_cryptol --no-call-stacks $@' > /usr/local/bin/cryptol \
+ && echo '/usr/local/bin/_cryptol --no-call-stacks "$@"' > /usr/local/bin/cryptol \
  && chmod a+x /usr/local/bin/cryptol
 
 # Get latest what4-solvers compiled for ubuntu

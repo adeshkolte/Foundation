@@ -6,6 +6,10 @@ on:
     branches:
       - 'main'
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
 
   # This job runs `cargo fmt` on included Rust.
