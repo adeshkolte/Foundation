@@ -12,9 +12,88 @@ parity : {a, b} (fin a, Logic b) => [a]b -> b
 parity xs = foldl (^) zero xs
 
 /**
+ * This property demonstrates that the `parity` of a sequence of bits
+ * is set exactly when its `popcount` is odd.
+ * ```
+ * :prove parityIsOddPopcount`{8}
+ * :prove parityIsOddPopcount`{16}
+ * ```
+ */
+parityIsOddPopcount : {a} (fin a, a >= 1) => [a] -> Bool
+property parityIsOddPopcount xs =
+    parity xs == (popcount`{a, [width a]} xs ! 0)
+
+/**
+ * This property demonstrates that `parity` distributes over the
+ * concatenation of two sequences.
+ * ```
+ * :prove parityOfConcatenation`{8, 5, [4]}
+ * ```
+ */
+parityOfConcatenation :
+    {a, b, c}
+    (fin a, fin b, Logic c, Eq c)
+ => [a]c -> [b]c -> Bool
+property parityOfConcatenation xs ys =
+    parity (xs # ys) == parity xs ^ parity ys
+
+/**
+ * This property demonstrates that the `parity` of a sequence is
+ * unchanged when that sequence is repeated an odd number of times,
+ * and that it is `zero` when repeated an even number of times.
+ * ```
+ * :prove parityOfRepetition`{8, [4]}
+ * ```
+ */
+parityOfRepetition : {a, b} (fin a, Logic b, Eq b) => [a]b -> Bool
+property parityOfRepetition xs =
+    parity (xs # xs) == zero /\ parity (xs # xs # xs) == parity xs
+
+/**
  * `popcount` computes the popcount of the input.
  */
 popcount : {a, b} (fin a, Ring b, Literal 1 b) => [a] -> b
 popcount xs = last acc
   where
     acc = [0] # [ if xi then a + 1 else a | xi <- xs | a <- acc ]
+
+/**
+ * This property demonstrates that `popcount` counts the set bits of
+ * its input, by way of the bits it does not count.
+ * ```
+ * :prove popcountCountsSetBits`{8}
+ * :prove popcountCountsSetBits`{16}
+ * ```
+ */
+popcountCountsSetBits : {a} (fin a, a >= 1) => [a] -> Bool
+property popcountCountsSetBits xs =
+    popcount`{a, [width a]} xs + popcount`{a, [width a]} (~xs) == `a
+
+/**
+ * This property demonstrates that `popcount` is additive over the
+ * concatenation of two sequences.
+ * ```
+ * :prove popcountOfConcatenation`{8, 5}
+ * ```
+ */
+popcountOfConcatenation :
+    {a, b}
+    (fin a, fin b, a + b >= 1)
+ => [a] -> [b] -> Bool
+property popcountOfConcatenation xs ys =
+    popcount`{a + b, [width (a + b)]} (xs # ys)
+ == popcount`{a, [width (a + b)]} xs + popcount`{b, [width (a + b)]} ys
+
+/**
+ * This property demonstrates that only the all-zeros sequence has a
+ * `popcount` of zero, and only the all-ones sequence has a `popcount`
+ * equal to its length.
+ * ```
+ * :prove popcountOfExtremes`{8}
+ * :prove popcountOfExtremes`{16}
+ * ```
+ */
+popcountOfExtremes : {a} (fin a, a >= 1) => [a] -> Bool
+property popcountOfExtremes xs =
+    ((popcount`{a, [width a]} xs == 0)  == (xs == zero)) /\
+    ((popcount`{a, [width a]} xs == `a) == (xs == ~zero))

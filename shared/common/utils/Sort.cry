@@ -6,11 +6,12 @@
 module shared::common::utils::Sort where
 
 /**
- * Finds the index of an element using binary search. The input
- * sequence is assumed to be sorted according to the given
- * operator. In case of duplicates, this will find the leftmost
- * element. If the element does not exist, this will return the index
- * where the element could be inserted and maintain a sorted sequence.
+ * Finds the index of an element using binary search. The given
+ * operator is expected to be a strict ordering (such as `<`) and the
+ * input sequence is assumed to be sorted according to it. In case of
+ * duplicates, this will find the leftmost element. If the element
+ * does not exist, this will return the index where the element could
+ * be inserted and maintain a sorted sequence.
  */
 binarySearchBy :
     {n, ix, a}
@@ -38,3 +39,137 @@ insertBy le xs e
                         else ls # [m] # insertBy le rs e
     where
       (ls : [n/2]a) # [m] # (rs : [n/^2 - 1]a) = xs
+
+/**
+ * This operator determines whether a sequence is sorted according to
+ * the given operator.
+ */
+isSortedBy : {n, a} (fin n) => (a -> a -> Bit) -> [n]a -> Bit
+isSortedBy le xs
+  | n == 0 => True
+  | n >  0 => and [ le x y | x <- xs | y <- drop`{1} xs ]
+
+/**
+ * Sorts a sequence by repeatedly using `insertBy` to insert each of
+ * its elements into an already sorted sequence.
+ */
+sortBy : {n, a} (fin n) => (a -> a -> Bit) -> [n]a -> [n]a
+sortBy le xs
+  | n == 0 => []
+  | n >  0 => insertBy le (sortBy le (drop`{1} xs)) (head xs)
+
+/**
+ * This property demonstrates that `insertBy` maintains sortedness,
+ * that is, inserting an element into a sorted sequence produces a
+ * sorted sequence.
+ * ```
+ * :prove insertByMaintainsSortedness`{0, [4]} (\x y -> x <= y)
+ * :prove insertByMaintainsSortedness`{1, [4]} (\x y -> x <= y)
+ * :prove insertByMaintainsSortedness`{7, [4]} (\x y -> x <= y)
+ * :prove insertByMaintainsSortedness`{8, [4]} (\x y -> x <= y)
+ * ```
+ */
+insertByMaintainsSortedness :
+    {n, a}
+    (fin n)
+ => (a -> a -> Bit) -> [n]a -> a -> Bool
+property insertByMaintainsSortedness le xs e =
+    isSortedBy le xs ==> isSortedBy le (insertBy le xs e)
+
+/**
+ * This property demonstrates that `insertBy` inserts the given
+ * element without dropping, duplicating, or modifying any element of
+ * the original sequence. Multiset equality is checked by counting the
+ * occurrences of every inhabitant of the element type.
+ * ```
+ * :prove insertByPreservesElements`{4, 3} (\x y -> x <= y)
+ * :check insertByPreservesElements`{8, 4} (\x y -> x <= y)
+ * ```
+ */
+insertByPreservesElements :
+    {n, w}
+    (fin n, fin w)
+ => ([w] -> [w] -> Bit) -> [n][w] -> [w] -> Bool
+property insertByPreservesElements le xs e =
+    [ occurrences v (insertBy le xs e) | v <- values ]
+ == [ occurrences v xs + (if v == e then 1 else 0) | v <- values ]
+  where
+    values : [2 ^^ w][w]
+    values = [ 0 .. 2 ^^ w - 1 ]
+    occurrences : {k} (fin k) => [w] -> [k][w] -> [width (n + 1)]
+    occurrences v ys = sum [ if y == v then 1 else 0 | y <- ys ]
+
+/**
+ * This property demonstrates that `sortBy`, and therefore `insertBy`,
+ * sorts an arbitrary sequence.
+ * ```
+ * :prove sortByProducesSortedSequence`{5, [4]} (\x y -> x <= y)
+ * :check sortByProducesSortedSequence`{16, [8]} (\x y -> x <= y)
+ * ```
+ */
+sortByProducesSortedSequence :
+    {n, a}
+    (fin n)
+ => (a -> a -> Bit) -> [n]a -> Bool
+property sortByProducesSortedSequence le xs = isSortedBy le (sortBy le xs)
+
+/**
+ * This property demonstrates that `binarySearchBy` finds an element
+ * of a sorted sequence, and that the index it returns is that of the
+ * leftmost occurrence of the element.
+ * ```
+ * :prove binarySearchByFindsElement`{5, [4], [4]} (\x y -> x < y)
+ * :check binarySearchByFindsElement`{16, [8], [8]} (\x y -> x < y)
+ * ```
+ */
+binarySearchByFindsElement :
+    {n, a, ix}
+    ( fin n, n >= 1, Eq a
+    , Eq ix, Integral ix, Literal 0 ix, Literal 1 ix
+    , LiteralLessThan n ix
+    )
+ => (a -> a -> Bit) -> [n]a -> [width n] -> Bool
+property binarySearchByFindsElement lt xs i =
+    found /\ ys @ j == e /\ (j == 0 \/ ys @ (j - 1) != e)
+  where
+    ys         = sortBy (\x y -> ~ (lt y x)) xs
+    e          = ys @ (i % `n)
+    (found, j) = binarySearchBy`{ix = ix} lt ys e
+
+/**
+ * This property demonstrates that when `binarySearchBy` does not find
+ * an element, it reports the index at which that element could be
+ * inserted while maintaining sortedness.
+ * ```
+ * :prove binarySearchByFindsInsertionPoint`{5, [4], [4]} (\x y -> x < y)
+ * :check binarySearchByFindsInsertionPoint`{16, [8], [8]} (\x y -> x < y)
+ * ```
+ */
+binarySearchByFindsInsertionPoint :
+    {n, a, ix}
+    ( fin n, Eq a
+    , Integral ix, Literal 0 ix, LiteralLessThan n ix
+    )
+ => (a -> a -> Bit) -> [n]a -> a -> Bool
+property binarySearchByFindsInsertionPoint lt xs e =
+    ~found ==> isSortedBy le withE
+  where
+    le         = \x y -> ~ (lt y x)
+    ys         = sortBy le xs
+    (found, j) = binarySearchBy`{ix = ix} lt ys e
+    withE      = [ if i < toInteger j then ys @ i
+                    | i == toInteger j then e
+                   else ys @ (i - 1)
+                 | i <- [ 0 .. n ] : [n + 1]Integer
+                 ]
+
+/**
+ * This property demonstrates that `binarySearchBy` reports that an
+ * element cannot be found in an empty sequence.
+ * ```
+ * :prove binarySearchByOnEmptySequence`{[4]} (\x y -> x < y)
+ * ```
+ */
+binarySearchByOnEmptySequence : {a} (Eq a) => (a -> a -> Bit) -> a -> Bool
+property binarySearchByOnEmptySequence le e =
+    binarySearchBy`{0, [8]} le [] e == (False, 0)

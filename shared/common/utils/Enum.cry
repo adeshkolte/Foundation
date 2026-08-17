@@ -32,6 +32,9 @@ r >>= f =
 
 /**
  * This test demonstrates the use of `unwrap` and `>>=`.
+ * ```
+ * :prove bindExample
+ * ```
  */
 bindExample: Bool
 property bindExample = unwrap r == 7 + 13
@@ -42,3 +45,50 @@ property bindExample = unwrap r == 7 + 13
     int2byte: Integer -> Result [8] (String 15)
     int2byte x =
         if x >= 0 /\ x < 256 then Ok (fromInteger x) else Err ("int2byte failed")
+
+/**
+ * This property demonstrates that `unwrap` returns the value carried
+ * by an `Ok` case.
+ * ```
+ * :prove unwrapOfOk`{8}
+ * ```
+ */
+unwrapOfOk : {a} (fin a) => [a] -> Bool
+property unwrapOfOk x = unwrap (Ok x : Result [a] (String 3)) == x
+
+/**
+ * This property demonstrates that `>>=` is the left identity of `Ok`,
+ * i.e. binding an `Ok` case applies the given function to the value it
+ * carries.
+ * ```
+ * :prove bindOnOkAppliesFunction`{8}
+ * ```
+ */
+bindOnOkAppliesFunction : {a} (fin a, a >= 1) => [a] -> Bool
+property bindOnOkAppliesFunction x =
+    sameAs ((Ok x : Result [a] (String 3)) >>= f) (f x)
+  where
+    f y = if y == 0 then Err "nil" else Ok (y + 1)
+    sameAs r s =
+        case r of
+          Ok  a -> (case s of
+                      Ok  b -> a == b
+                      Err _ -> False)
+          Err e -> (case s of
+                      Ok  _ -> False
+                      Err f' -> e == f')
+
+/**
+ * This property demonstrates that `>>=` short circuits on an `Err`
+ * case, leaving the error it carries untouched.
+ * ```
+ * :prove bindOnErrShortCircuits`{3}
+ * ```
+ */
+bindOnErrShortCircuits : {a} (fin a) => String a -> Bool
+property bindOnErrShortCircuits e =
+    case ((Err e : Result [8] (String a)) >>= f) of
+      Ok  _  -> False
+      Err e' -> e == e'
+  where
+    f y = Ok (y + 1)
