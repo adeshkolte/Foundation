@@ -9,42 +9,18 @@ include "../../../shared/SAW/utils.saw";
 // Import Cryptol specification for CRC16 CCITT-FALSE.
 import "../CRC16_CCITT_FALSE.cry" as CRC16_CCITT_FALSE;
 
-let verify_magicCheckCorrect : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::magicCheckCorrect`{8} }} rme;
-
-let verify_checkCorrect : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::checkCorrect }} rme;
-
-let verify_reflectionReverse : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::reflectionReverse }} rme;
-
-let verify_reflectionTests : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::reflectionTests }} rme;
-
-let verify_CRCUpdateCorrect : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::CRCUpdateCorrect`{8, 8} }} rme;
-
-let verify_CRCUpdateTest : TopLevel Theorem =
-    proveit {{ CRC16_CCITT_FALSE::CRCUpdateTest }} rme;
+// Include the proof procedure shared by all CRC instantiations.
+include "Instance.saw";
 
 /*
  * Verify public properties of `shared::CRC::CRC16_CCITT_FALSE`.
  */
-let main : TopLevel [Theorem] = do {
-  magicCheckCorrect_lemma <- verify_magicCheckCorrect;
-  checkCorrect_lemma <- verify_checkCorrect;
-  reflectionReverse_lemma <- verify_reflectionReverse;
-  reflectionTests_lemma <- verify_reflectionTests;
-  CRCUpdateCorrect_lemma <- verify_CRCUpdateCorrect;
-  CRCUpdateTest_lemma <- verify_CRCUpdateTest;
-
-  summarize_verification;
-
-  return [ magicCheckCorrect_lemma
-         , checkCorrect_lemma
-         , reflectionReverse_lemma
-         , reflectionTests_lemma
-         , CRCUpdateCorrect_lemma
-         , CRCUpdateTest_lemma
-         ];
-};
+let main : TopLevel [Theorem] =
+    verify_CRC_properties
+        { magicCheckCorrect = {{ CRC16_CCITT_FALSE::magicCheckCorrect`{8} }}
+        , checkCorrect      = {{ CRC16_CCITT_FALSE::checkCorrect }}
+        , reflectionReverse = {{ CRC16_CCITT_FALSE::reflectionReverse }}
+        , reflectionTests   = {{ CRC16_CCITT_FALSE::reflectionTests }}
+        , CRCUpdateCorrect  = {{ CRC16_CCITT_FALSE::CRCUpdateCorrect`{8, 8} }}
+        , CRCUpdateTest     = {{ CRC16_CCITT_FALSE::CRCUpdateTest }}
+        };

@@ -9,42 +9,18 @@ include "../../../shared/SAW/utils.saw";
 // Import Cryptol specification for CRC16 ARC.
 import "../CRC16_ARC.cry" as CRC16_ARC;
 
-let verify_magicCheckCorrect : TopLevel Theorem =
-    proveit {{ CRC16_ARC::magicCheckCorrect`{8} }} rme;
-
-let verify_checkCorrect : TopLevel Theorem =
-    proveit {{ CRC16_ARC::checkCorrect }} rme;
-
-let verify_reflectionReverse : TopLevel Theorem =
-    proveit {{ CRC16_ARC::reflectionReverse }} rme;
-
-let verify_reflectionTests : TopLevel Theorem =
-    proveit {{ CRC16_ARC::reflectionTests }} rme;
-
-let verify_CRCUpdateCorrect : TopLevel Theorem =
-    proveit {{ CRC16_ARC::CRCUpdateCorrect`{8, 8} }} rme;
-
-let verify_CRCUpdateTest : TopLevel Theorem =
-    proveit {{ CRC16_ARC::CRCUpdateTest }} rme;
+// Include the proof procedure shared by all CRC instantiations.
+include "Instance.saw";
 
 /*
  * Verify public properties of `shared::CRC::CRC16_ARC`.
  */
-let main : TopLevel [Theorem] = do {
-  magicCheckCorrect_lemma <- verify_magicCheckCorrect;
-  checkCorrect_lemma <- verify_checkCorrect;
-  reflectionReverse_lemma <- verify_reflectionReverse;
-  reflectionTests_lemma <- verify_reflectionTests;
-  CRCUpdateCorrect_lemma <- verify_CRCUpdateCorrect;
-  CRCUpdateTest_lemma <- verify_CRCUpdateTest;
-
-  summarize_verification;
-
-  return [ magicCheckCorrect_lemma
-         , checkCorrect_lemma
-         , reflectionReverse_lemma
-         , reflectionTests_lemma
-         , CRCUpdateCorrect_lemma
-         , CRCUpdateTest_lemma
-         ];
-};
+let main : TopLevel [Theorem] =
+    verify_CRC_properties
+        { magicCheckCorrect = {{ CRC16_ARC::magicCheckCorrect`{8} }}
+        , checkCorrect      = {{ CRC16_ARC::checkCorrect }}
+        , reflectionReverse = {{ CRC16_ARC::reflectionReverse }}
+        , reflectionTests   = {{ CRC16_ARC::reflectionTests }}
+        , CRCUpdateCorrect  = {{ CRC16_ARC::CRCUpdateCorrect`{8, 8} }}
+        , CRCUpdateTest     = {{ CRC16_ARC::CRCUpdateTest }}
+        };

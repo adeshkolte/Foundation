@@ -1,0 +1,50 @@
+/*
+ * Every instantiation of `shared::CRC::Main` exports the same set of
+ * public properties, so this file provides the single proof procedure
+ * shared by all of the per-CRC scripts in this directory. Each of
+ * those scripts imports its own instantiation and applies
+ * `verify_CRC_properties` to that instantiation's properties:
+ *
+ *   include "../../../shared/SAW/utils.saw";
+ *   import "../CRC8_H2F.cry" as CRC8_H2F;
+ *   include "Instance.saw";
+ *   let main = verify_CRC_properties
+ *       { magicCheckCorrect = {{ CRC8_H2F::magicCheckCorrect`{8} }}
+ *       , ...
+ *       };
+ */
+
+/*
+ * Prove the public properties of a single CRC instantiation.
+ *
+ * Argument:
+ *   A record holding the instantiated properties, as described above.
+ * Return:
+ *   `TopLevel [Theorem]` holding one theorem per property, in the
+ *   order the properties are listed in the record.
+ */
+let verify_CRC_properties
+      (properties : { magicCheckCorrect : Term
+                    , checkCorrect      : Term
+                    , reflectionReverse : Term
+                    , reflectionTests   : Term
+                    , CRCUpdateCorrect  : Term
+                    , CRCUpdateTest     : Term
+                    }) : TopLevel [Theorem] = do {
+  magicCheckCorrect_lemma <- proveit properties.magicCheckCorrect rme;
+  checkCorrect_lemma      <- proveit properties.checkCorrect      rme;
+  reflectionReverse_lemma <- proveit properties.reflectionReverse rme;
+  reflectionTests_lemma   <- proveit properties.reflectionTests   rme;
+  CRCUpdateCorrect_lemma  <- proveit properties.CRCUpdateCorrect  rme;
+  CRCUpdateTest_lemma     <- proveit properties.CRCUpdateTest     rme;
+
+  summarize_verification;
+
+  return [ magicCheckCorrect_lemma
+         , checkCorrect_lemma
+         , reflectionReverse_lemma
+         , reflectionTests_lemma
+         , CRCUpdateCorrect_lemma
+         , CRCUpdateTest_lemma
+         ];
+};
