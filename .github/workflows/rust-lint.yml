@@ -18,9 +18,10 @@ jobs:
        uses: actions/checkout@v7
      - name: cargo fmt
        run: |
-         set -e
-         CARGO_TOML_FILES=`find . -name "Cargo.toml"`
-         for f in $CARGO_TOML_FILES; do cargo fmt --manifest-path $f --all -- --check; done;
+         set -eu
+         . .ci/lib.sh
+         CARGO_TOML_FILES=$(find_files_or_die "Cargo.toml" "Rust manifests")
+         for f in $CARGO_TOML_FILES; do cargo fmt --manifest-path "$f" --all -- --check; done
 
   # This job runs `cargo clippy` on included Rust.
   cargo-clippy:
@@ -32,9 +33,10 @@ jobs:
        uses: actions/checkout@v7
      - name: cargo clippy
        run: |
-         set -e
-         CARGO_TOML_FILES=`find . -name "Cargo.toml"`
-         for f in $CARGO_TOML_FILES; do cargo clippy --manifest-path $f --all-targets --all-features -- -Dclippy::all -Dclippy::pedantic; done;
+         set -eu
+         . .ci/lib.sh
+         CARGO_TOML_FILES=$(find_files_or_die "Cargo.toml" "Rust manifests")
+         for f in $CARGO_TOML_FILES; do cargo clippy --manifest-path "$f" --all-targets --all-features -- -Dclippy::all -Dclippy::pedantic; done
 
   # This job runs `cargo test` and `cargo kani` on included Rust.
   cargo-test:
@@ -46,9 +48,10 @@ jobs:
        uses: actions/checkout@v7
      - name: cargo test
        run: |
-         set -e
-         CARGO_TOML_FILES=`find . -name "Cargo.toml"`
-         for f in $CARGO_TOML_FILES; do cargo test --manifest-path $f --all-targets; \
-                                        cargo test --manifest-path $f --doc; \
-                                        # cargo kani --manifest-path $f --output-format=terse; \
-                                     done;
+         set -eu
+         . .ci/lib.sh
+         CARGO_TOML_FILES=$(find_files_or_die "Cargo.toml" "Rust manifests")
+         for f in $CARGO_TOML_FILES; do cargo test --manifest-path "$f" --all-targets; \
+                                        cargo test --manifest-path "$f" --doc; \
+                                        # cargo kani --manifest-path "$f" --output-format=terse; \
+                                     done
