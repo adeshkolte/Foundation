@@ -24,3 +24,70 @@ dowhile condition body initial_state =
     else next_state
   where 
     next_state = body initial_state
+
+/**
+ * This property demonstrates that a `while` loop that counts up from
+ * `0` terminates with the bound it was given.
+ * ```
+ * :exhaust whileCountsUpToBound`{8}
+ * ```
+ */
+whileCountsUpToBound : {a} (fin a, a >= 1) => [a] -> Bool
+property whileCountsUpToBound bound =
+    while (\i -> i < bound) (\i -> i + 1) 0 == bound
+
+/**
+ * This property demonstrates that a `while` loop leaves its initial
+ * state untouched when its condition does not hold initially.
+ * ```
+ * :prove whileDoesNotRunBodyWhenConditionFails`{8}
+ * ```
+ */
+whileDoesNotRunBodyWhenConditionFails : {a} (fin a, a >= 1) => [a] -> Bool
+property whileDoesNotRunBodyWhenConditionFails initial_state =
+    while (\_ -> False) (\i -> i + 1) initial_state == initial_state
+
+/**
+ * This property demonstrates that a `while` loop can accumulate over
+ * a sequence, here by summing its elements.
+ * ```
+ * :prove whileSumsSequence`{4, 8}
+ * :check whileSumsSequence`{16, 32}
+ * ```
+ */
+whileSumsSequence :
+    {n, a}
+    (fin n, fin a, a >= width n, a >= 1)
+ => [n][a] -> Bool
+property whileSumsSequence xs =
+    total == sum xs
+  where
+    (total, _) = while (\(_, i) -> i < `n)
+                       (\(acc, i) -> (acc + xs @ i, i + 1))
+                       (0, 0 : [a])
+
+/**
+ * This property demonstrates that a `dowhile` loop runs its body
+ * before evaluating its condition, whereas a `while` loop does not.
+ * ```
+ * :prove dowhileRunsBodyAtLeastOnce`{8}
+ * ```
+ */
+dowhileRunsBodyAtLeastOnce : {a} (fin a, a >= 1) => [a] -> Bool
+property dowhileRunsBodyAtLeastOnce initial_state =
+    dowhile (\_ -> False) (\i -> i + 1) initial_state == initial_state + 1
+
+/**
+ * This property demonstrates that a `dowhile` loop is equivalent to a
+ * `while` loop that is entered after a single application of the
+ * loop's body.
+ * ```
+ * :exhaust dowhileIsWhileAfterOneStep`{8}
+ * ```
+ */
+dowhileIsWhileAfterOneStep : {a} (fin a, a >= 1) => [a] -> Bool
+property dowhileIsWhileAfterOneStep bound =
+    dowhile condition body 0 == while condition body (body 0)
+  where
+    condition i = i < bound
+    body      i = i + 1
