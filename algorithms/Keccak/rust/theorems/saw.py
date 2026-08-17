@@ -1,4 +1,5 @@
 from pathlib import Path
+import sys
 import unittest
 from saw_client             import *
 from saw_client.crucible    import * 
@@ -6,16 +7,11 @@ from saw_client.mir         import *
 from saw_client.proofscript import *
 from saw_client.mir_type    import *
 
-def ref_to_fresh(c : Contract, ty : MIRType, name : Optional[str] = None,
-                 read_only : bool = False) -> Tuple[FreshVar, SetupVal]:
-    """Add to ``Contract`` ``c`` an allocation of a reference of type ``ty`` initialized to an unknown fresh value.
-    If ``read_only == True`` then the allocated memory is immutable.
-
-    :returns A fresh variable bound to the reference's initial value and the newly allocated reference. (The fresh
-             variable will be assigned ``name`` if provided/available.)"""
-    var = c.fresh_var(ty, name)
-    ptr = c.alloc(ty, points_to = var, read_only = read_only)
-    return (var, ptr)
+# Import utilities shared by the `saw.py` scripts in this repository.
+repository = next(p for p in Path(__file__).absolute().parents
+                  if (p/"shared"/"SAW").is_dir())
+sys.path.append(str(repository/"shared"/"SAW"))
+from saw_utils import ref_to_fresh
 
 # fn F(A: &mut State) {
 class mut_state_Contract(Contract):

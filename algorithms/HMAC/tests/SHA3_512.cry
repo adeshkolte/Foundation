@@ -4,15 +4,12 @@
  */
 module algorithms::HMAC::tests::SHA3_512 where
 
+import algorithms::HMAC::tests::Keys as Keys
 import algorithms::SHA3::SHA3_512 (HMAC)
 
 property Sample1 = HMAC key msg == mac
   where
-    key = split (join [ 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f
-                      , 0x10111213, 0x14151617, 0x18191a1b, 0x1c1d1e1f
-                      , 0x20212223, 0x24252627, 0x28292a2b, 0x2c2d2e2f
-                      , 0x30313233, 0x34353637, 0x38393a3b, 0x3c3d3e3f
-                      ])
+    key = Keys::key`{64}
     msg = join "Sample message for keylen<blocklen"
     mac = join [ 0x4efd629d, 0x6c71bf86, 0x162658f2, 0x9943b1c3
                , 0x08ce27cd, 0xfa6db0d9, 0xc3ce8176, 0x3f9cbce5
@@ -22,12 +19,7 @@ property Sample1 = HMAC key msg == mac
 
 property Sample2 = HMAC key msg == mac
   where
-    key = split (join [ 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f
-                      , 0x10111213, 0x14151617, 0x18191a1b, 0x1c1d1e1f
-                      , 0x20212223, 0x24252627, 0x28292a2b, 0x2c2d2e2f
-                      , 0x30313233, 0x34353637, 0x38393a3b, 0x3c3d3e3f
-                      , 0x40414243, 0x44454647
-                      ])
+    key = Keys::key`{72}
     msg = join "Sample message for keylen=blocklen"
     mac = join [ 0x544e257e, 0xa2a3e5ea, 0x19a590e6, 0xa24b724c
                , 0xe6327757, 0x723fe275, 0x1b75bf00, 0x7d80f6b3
@@ -37,16 +29,7 @@ property Sample2 = HMAC key msg == mac
 
 property Sample3 = HMAC key msg == mac
   where
-    key = split (join [ 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f
-                      , 0x10111213, 0x14151617, 0x18191a1b, 0x1c1d1e1f
-                      , 0x20212223, 0x24252627, 0x28292a2b, 0x2c2d2e2f
-                      , 0x30313233, 0x34353637, 0x38393a3b, 0x3c3d3e3f
-                      , 0x40414243, 0x44454647, 0x48494a4b, 0x4c4d4e4f
-                      , 0x50515253, 0x54555657, 0x58595a5b, 0x5c5d5e5f
-                      , 0x60616263, 0x64656667, 0x68696a6b, 0x6c6d6e6f
-                      , 0x70717273, 0x74757677, 0x78797a7b, 0x7c7d7e7f
-                      , 0x80818283, 0x84858687
-                      ])
+    key = Keys::key`{136}
     msg = join "Sample message for keylen>blocklen"
     mac = join [ 0x5f464f5e, 0x5b7848e3, 0x885e49b2, 0xc385f069
                , 0x4985d0e3, 0x8966242d, 0xc4a5fe3f, 0xea4b37d4
@@ -56,11 +39,7 @@ property Sample3 = HMAC key msg == mac
 
 property Sample4 = take (HMAC key msg) == mac
   where
-    key = split (join [ 0x00010203, 0x04050607, 0x08090a0b, 0x0c0d0e0f
-                      , 0x10111213, 0x14151617, 0x18191a1b, 0x1c1d1e1f
-                      , 0x20212223, 0x24252627, 0x28292a2b, 0x2c2d2e2f
-                      , 0x30313233, 0x34353637, 0x38393a3b, 0x3c3d3e3f
-                      ])
+    key = Keys::key`{64}
     msg = join "Sample message for keylen<blocklen, with truncated tag"
     mac = join [ 0x7bb06d85, 0x9257b25c, 0xe73ca700, 0xdf34c5cb
                , 0xef5c898b, 0xac91029e, 0x0b27975d, 0x4e526a08

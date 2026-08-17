@@ -1,0 +1,17 @@
+/*
+ * Description: This module provides the keys used by the HMAC test
+ * vectors in [NIST HMAC Examples].
+ */
+
+module algorithms::HMAC::tests::Keys where
+
+/**
+ * Every key in [NIST HMAC Examples] is a prefix of the byte sequence
+ * `0x00, 0x01, 0x02, ...`, so `key`{n}` is the `n`-byte key of that
+ * collection. The length `n` varies with the block size of the hash
+ * function under test. For example, the key used for
+ * "keylen=blocklen" with a block size of 144 bytes is `key`{144}`,
+ * which ends in `0x8d, 0x8e, 0x8f`.
+ */
+key : {n} (fin n, n <= 256) => [n][8]
+key = take [0x00 ...]
