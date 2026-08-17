@@ -18,7 +18,15 @@ jobs:
       - name: Build Rust artifacts for SAW
         run: .ci/build-rust-saw-artifacts.sh
       - name: Tar all `.cry`, `.saw`, `linked-mir.json`, and `saw.py` files
-        run: find . -name "*.cry" -or -name "*.saw" -or -name "linked-mir.json" -or -name "saw.py" -or -name "*.sh" | tar -cf foundation.tar -T -
+        run: |
+          set -eu
+          find . -name "*.cry" -or -name "*.saw" -or -name "linked-mir.json" -or -name "saw.py" -or -name "*.sh" > foundation.files
+          # An empty list would produce an image with no artifacts in it,
+          # and the jobs that use the image would then fail with missing
+          # files rather than pointing at this step.
+          test -s foundation.files ||
+            { echo "error: found no artifacts to add to the image" >&2; exit 1; }
+          tar -cf foundation.tar -T foundation.files
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Login to ghcr.io
@@ -47,7 +55,16 @@ jobs:
       - name: Build release Rust for Cryptol FFIs
         run: .ci/build-rust-ffi.sh
       - name: Tar all `.cry` and `.so` files
-        run: find . -name "*.cry" -or -name "*.so" | tar -cf foundation.tar -T -
+        run: |
+          set -eu
+          find . -name "*.cry" -or -name "*.so" > foundation.files
+          # Without the shared libraries the image looks fine but every
+          # Cryptol FFI call fails at load time, so check for them here.
+          grep -q '\.so$' foundation.files ||
+            { echo "error: the Rust build produced no shared libraries for Cryptol's FFI" >&2; exit 1; }
+          grep -q '\.cry$' foundation.files ||
+            { echo "error: found no '.cry' files to add to the image" >&2; exit 1; }
+          tar -cf foundation.tar -T foundation.files
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Login to ghcr.io

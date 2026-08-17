@@ -157,10 +157,18 @@ fn Keccak_p(A: &mut State) {
 }
 
 /// FFI entrypoint for the `Keccak-p` function, specialized to `w = 64`.
+///
+/// # Panics
+///
+/// Panics if either pointer is null. A null pointer indicates a caller
+/// that did not supply the argument; dereferencing it silently corrupts
+/// memory, so it is rejected here.
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[allow(clippy::needless_range_loop)]
 #[export_name = "Keccak_p_FFI"]
 pub extern "C" fn Keccak_p_FFI(A_in: *const State, A_out: *mut State) {
+    assert!(!A_in.is_null(), "`Keccak_p_FFI` input pointer is null");
+    assert!(!A_out.is_null(), "`Keccak_p_FFI` output pointer is null");
     let A = unsafe { &mut *A_out };
     for x in 0..5usize {
         for y in 0..5usize {
@@ -253,14 +261,20 @@ fn squeeze(rate_bytes: usize, digest_size: usize, mut state: State) -> Vec<u8> {
 ///
 /// # Panics
 ///
-/// This function will panic is the capacity is out of range.
+/// Panics if `capacity` does not leave a rate that is a positive
+/// multiple of 8 bits, since the sponge cannot be built from it.
 #[must_use]
 pub fn Keccak(capacity: usize, digest_size: usize, message: &[u8]) -> Vec<u8> {
     const B: usize = 1600; // State size in bits
+
+    // Checked before the rate is computed: `B - capacity` would
+    // otherwise overflow first, reporting an arithmetic failure rather
+    // than the capacity that caused it.
+    assert!(capacity < B, "Capacity must be less than 1600 bits.");
+
     let r = B - capacity; // Rate in bits
     let rate_bytes = r / 8;
 
-    assert!(capacity < B, "Capacity must be less than 1600 bits.");
     assert!(r >= 1, "Rate must be at least 1 bit.");
     assert!(r.is_multiple_of(8), "Rate must be a multiple of 8.");
 

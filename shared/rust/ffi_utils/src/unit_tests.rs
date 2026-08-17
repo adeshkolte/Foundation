@@ -41,6 +41,34 @@ mod tests {
         assert_eq!(src, dst);
     }
 
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "source pointer is null")]
+    fn get_array_rejects_null_source() {
+        let _: [u8; 4] = get_array(std::ptr::null());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "source pointer is null")]
+    fn get_vec_rejects_null_source() {
+        let _: Vec<u8> = get_vec(4, std::ptr::null());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "destination pointer is null")]
+    fn output_array_rejects_null_destination() {
+        output_array(&[0u8; 4], std::ptr::null_mut());
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "destination pointer is null")]
+    fn output_vec_rejects_null_destination() {
+        output_vec(&[0u8; 4], std::ptr::null_mut());
+    }
+
     #[test]
     fn output_vec_copies_values_correctly() {
         let mut src: Vec<u8> = vec![0; 500];

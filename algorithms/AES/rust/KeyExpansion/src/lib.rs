@@ -4,7 +4,9 @@
 #![allow(non_snake_case)]
 
 use ffi_utils::{get_vec, output_vec};
-use Cipher::{Block, Word, SBOX};
+use Cipher::{assert_supported_key_length, is_supported_key_length, Block, Word, SBOX};
+
+mod unit_tests;
 
 /// This table holds the word array for the round constant
 /// [FIPS-PUB-197 Sections 2.1 and 5.2]. Constants are used here rather
@@ -52,8 +54,24 @@ fn xorw(mut a: Word, b: Word) -> Word {
 
 /// This is the main AES key expansion routine [FIPS-PUB-197 Section
 /// 5.2].
+///
+/// # Panics
+///
+/// Panics in debug builds if `k` is not a key length supported by AES,
+/// or if `key` does not hold the `k / 32` words of a key of that
+/// length. Either would otherwise expand whatever memory follows `key`
+/// into round keys.
 #[must_use]
 pub fn key_expansion(k: usize, key: &[Word]) -> [Block; 15] {
+    debug_assert!(
+        is_supported_key_length(k),
+        "unsupported AES key length: {k}"
+    );
+    debug_assert_eq!(
+        key.len(),
+        k / 32,
+        "`key_expansion` key length does not match `k`"
+    );
     let nk = k / 32;
     let nr = nk + 6;
     let mut w: [Word; 64] = [[0; 4]; 64];
@@ -78,8 +96,13 @@ pub fn key_expansion(k: usize, key: &[Word]) -> [Block; 15] {
 }
 
 /// FFI entrypoint for the `KeyExpansion` function.
+///
+/// # Panics
+///
+/// Panics if `k` is not a key length supported by AES.
 #[export_name = "KeyExpansion"]
 pub extern "C" fn key_expansion_ffi(k: usize, key_raw: *const Word, out_raw: *mut Block) {
+    assert_supported_key_length(k);
     let key = get_vec::<Word>(k / 32, key_raw);
     let expanded_key = key_expansion(k, &key);
     let mut expanded_key_vec: Vec<Block> = expanded_key.to_vec();

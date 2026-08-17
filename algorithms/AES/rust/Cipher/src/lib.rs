@@ -5,6 +5,8 @@
 
 use ffi_utils::{get_array, get_vec, output_array};
 
+mod unit_tests;
+
 /// This sequence of bytes comprises the input, output, State, and
 /// Round Key [FIPS-PUB-197 Section 2.1].
 pub type Block = [u8; 16];
@@ -74,6 +76,32 @@ static INVSBOX: [u8; 256] = [
     0xa0, 0xe0, 0x3b, 0x4d, 0xae, 0x2a, 0xf5, 0xb0, 0xc8, 0xeb, 0xbb, 0x3c, 0x83, 0x53, 0x99, 0x61,
     0x17, 0x2b, 0x04, 0x7e, 0xba, 0x77, 0xd6, 0x26, 0xe1, 0x69, 0x14, 0x63, 0x55, 0x21, 0x0c, 0x7d,
 ];
+
+/// The key lengths supported by AES, in bits [FIPS-PUB-197 Section 5].
+pub const SUPPORTED_KEY_LENGTHS: [usize; 3] = [128, 192, 256];
+
+/// Returns `true` when `k` is a key length supported by AES.
+#[must_use]
+pub fn is_supported_key_length(k: usize) -> bool {
+    SUPPORTED_KEY_LENGTHS.contains(&k)
+}
+
+/// Checks that `k` is a key length supported by AES.
+///
+/// The FFI entrypoints derive from `k` how much memory to read, so an
+/// unsupported value there is not a recoverable error: it reads the
+/// wrong amount of memory and returns a result that is not AES.
+/// Rejecting `k` up front turns that into an immediate failure.
+///
+/// # Panics
+///
+/// Panics if `k` is not a key length supported by AES.
+pub fn assert_supported_key_length(k: usize) {
+    assert!(
+        is_supported_key_length(k),
+        "unsupported AES key length: {k}"
+    );
+}
 
 /// `SubBytes` transformation [FIPS-PUB-197 Section 5.1.1].
 fn subbytes(xs: Block) -> Block {
@@ -195,9 +223,21 @@ fn xorb(mut a: Block, b: Block) -> Block {
 
 /// The `Cipher` function performs AES encryption [FIPS-PUB-197
 /// Section 5.1].
+///
+/// # Panics
+///
+/// Panics if `ks` does not hold the `Nr + 1` round keys of an expanded
+/// AES key, that is 11, 13, or 15 `Block`s for a 128-, 192-, or 256-bit
+/// key respectively [FIPS-PUB-197 Section 5]. A shorter `ks` would
+/// otherwise be read out of bounds or produce a ciphertext that is not
+/// AES.
 #[allow(clippy::needless_range_loop)]
 #[must_use]
 pub fn cipher(ks: &[Block], plaintext: Block) -> Block {
+    debug_assert!(
+        matches!(ks.len(), 11 | 13 | 15),
+        "`cipher` expects 11, 13, or 15 round keys"
+    );
     let pre = xorb(plaintext, ks[0]);
     let mut mid = pre;
     for i in 1..(ks.len() - 1) {
@@ -207,6 +247,10 @@ pub fn cipher(ks: &[Block], plaintext: Block) -> Block {
 }
 
 /// FFI entrypoint for the `Cipher` function.
+///
+/// # Panics
+///
+/// Panics if `k` is not a key length supported by AES.
 #[export_name = "Cipher"]
 pub extern "C" fn cipher_ffi(
     k: usize,
@@ -214,6 +258,7 @@ pub extern "C" fn cipher_ffi(
     pt_raw: *const u8,
     out_raw: *mut u8,
 ) {
+    assert_supported_key_length(k);
     let Nr = k / 32 + 6;
     let expanded_key = get_vec::<Block>(Nr + 1, expanded_key_raw);
     let pt = get_array::<u8, 16>(pt_raw);
@@ -225,9 +270,21 @@ pub extern "C" fn cipher_ffi(
 /// [FIPS-PUB-197 Section 5.3]. The following deviates from Algorithm 3
 /// but is functionally equivalent and more obviously the inverse of
 /// `Cipher`.
+///
+/// # Panics
+///
+/// Panics if `ks` does not hold the `Nr + 1` round keys of an expanded
+/// AES key, that is 11, 13, or 15 `Block`s for a 128-, 192-, or 256-bit
+/// key respectively [FIPS-PUB-197 Section 5]. A shorter `ks` would
+/// otherwise be read out of bounds or produce a plaintext that is not
+/// the AES inverse cipher.
 #[allow(clippy::needless_range_loop)]
 #[must_use]
 pub fn inv_cipher(ks: &[Block], ciphertext: Block) -> Block {
+    debug_assert!(
+        matches!(ks.len(), 11 | 13 | 15),
+        "`inv_cipher` expects 11, 13, or 15 round keys"
+    );
     let pre = inv_subbytes(inv_shiftrows(xorb(ciphertext, ks[ks.len() - 1])));
     let mut mid = pre;
     for i in (1..(ks.len() - 1)).rev() {
@@ -237,6 +294,10 @@ pub fn inv_cipher(ks: &[Block], ciphertext: Block) -> Block {
 }
 
 /// FFI entrypoint for the `InvCipher` function.
+///
+/// # Panics
+///
+/// Panics if `k` is not a key length supported by AES.
 #[export_name = "InvCipher"]
 pub extern "C" fn inv_cipher_ffi(
     k: usize,
@@ -244,6 +305,7 @@ pub extern "C" fn inv_cipher_ffi(
     ct_raw: *const u8,
     out_raw: *mut u8,
 ) {
+    assert_supported_key_length(k);
     let Nr = k / 32 + 6;
     let expanded_key = get_vec::<Block>(Nr + 1, expanded_key_raw);
     let ct = get_array::<u8, 16>(ct_raw);
